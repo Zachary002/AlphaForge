@@ -1,0 +1,59 @@
+# AlphaForge configuration — single source of truth for a reproducible run.
+
+seed: 42
+
+universe:
+  # source: "sp500"  -> current S&P 500 constituents (yfinance). Survivorship-biased (see README).
+  # source: "custom" -> use the explicit `tickers` list below.
+  # source: "akshare" -> CSI 300 A-shares (optional, requires `akshare`; not exercised in CI).
+  source: "sp500"
+  # When source == "custom", or to cap the universe for a fast run, use these:
+  tickers: []
+  # Cap the number of names (after sorting) for a quick reproducible run. null = no cap.
+  max_names: null
+  benchmark: "SPY"   # equal-weight of the universe is also computed as an internal benchmark
+
+dates:
+  start: "2010-01-01"
+  end: null            # null -> today
+
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  # Re-download even if a fresh cache exists.
+  force_refresh: false
+  # Treat a cache as stale after this many days.
+  cache_max_age_days: 7
+  # Drop names with fewer than this many valid daily observations.
+  min_observations: 504   # ~2 trading years
+
+backtest:
+  # Rebalance frequency: "W" (weekly, Fri) or "M" (monthly, last business day).
+  rebalance_freq: "M"
+  # Forward-return horizon (trading days) for the headline long-short portfolio.
+  holding_horizon: 21
+  # Execution lag in bars: signal known at t, trade at t+1 close. Must be >= 1 (no lookahead).
+  execution_lag: 1
+  # Number of quantile buckets for the sort.
+  n_deciles: 10
+  n_quintiles: 5
+  # Round-trip transaction cost in basis points per unit of turnover.
+  cost_bps: 10.0
+  # Cross-sectional neutralisation applied to every signal before sorting.
+  # Options: "none", "demean" (market-cap-proxy demean). Sector neutralisation is supported
+  # in evaluation when a sector map is supplied.
+  neutralisation: "demean"
+  annualisation_factor: 252
+
+ic:
+  # Horizons (trading days) over which IC and IC-decay are measured.
+  horizons: [1, 5, 21, 63]
+
+combine:
+  # IC-weighted combination uses a trailing window of realised ICs (walk-forward, no lookahead).
+  ic_lookback_periods: 12   # number of past rebalance dates used to estimate factor weights
+  min_periods: 6            # minimum history before IC weights are trusted (else equal weight)
+
+preprocessing:
+  winsorize_quantile: 0.01  # clip each cross-section at [q, 1-q] before z-scoring
+  standardize: "zscore"     # "zscore" or "rank"
